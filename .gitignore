@@ -1,20 +1,19 @@
-# Dependencies
-node_modules/
 
-# Build
-dist/
-build/
+# Node modules
+**/node_modules/
 
-# Parcel
-.parcel-cache/
+# Parcel cache
+**/.parcel-cache/
 
-# Environment
-.env
-.env.*
-!.env.example
+# Build files
+**/dist/
+**/build/
 
-# Logs
+# Log files
 *.log
+npm-debug.log*
 
-# OS
+# Operating system
 .DS_Store
+Thumbs.db
+
