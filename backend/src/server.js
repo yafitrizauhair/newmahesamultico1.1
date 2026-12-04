@@ -3,78 +3,66 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+
+const authRoutes = require("./routes/authRoutes");
+const cmsRoutes = require("./routes/cmsRoutes");
+const dashboardRoutes = require("./routes/dashboardRoutes");
+const publicRoutes = require("./routes/publicRoutes");
+
 const db = require("./config/database");
+const errorHandler = require("./middleware/errorHandler");
 
 const app = express();
-
-// ==============================
-// MIDDLEWARE
-// ==============================
+const PORT = process.env.PORT || 5000;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
-// ==============================
-// HOME ROUTE
-// ==============================
-
+// API utama
 app.get("/", (req, res) => {
-    res.status(200).json({
+    res.json({
         status: "success",
         message: "Mahesa Multico CMS API is running"
     });
 });
 
-// ==============================
-// DATABASE TEST ROUTE
-// ==============================
-
-app.get("/api/test-db", async (req, res) => {
+// Tes koneksi database
+app.get("/api/test-db", async (req, res, next) => {
     try {
-        const [rows] = await db.query(
-            "SELECT NOW() AS server_time"
-        );
+        const [rows] = await db.query("SELECT 1 AS connected");
 
-        res.status(200).json({
+        res.json({
             status: "success",
-            message: "MySQL connected successfully",
+            message: "Database berhasil terhubung",
             data: rows[0]
         });
-
     } catch (error) {
-        console.error("Database Error:", error.message);
-
-        res.status(500).json({
-            status: "error",
-            message: "Database connection or query failed",
-            error: error.message
-        });
+        next(error);
     }
 });
 
-// ==============================
-// 404 HANDLER
-// ==============================
+// Authentication
+app.use("/api/auth", authRoutes);
 
+// Admin CMS
+app.use("/api/admin/cms", cmsRoutes);
+app.use("/api/admin/dashboard", dashboardRoutes);
+
+// Public API
+app.use("/api/public", publicRoutes);
+
+// Endpoint tidak ditemukan
 app.use((req, res) => {
     res.status(404).json({
         status: "error",
-        message: "API endpoint not found"
+        message: "Endpoint tidak ditemukan"
     });
 });
 
-// ==============================
-// START SERVER
-// ==============================
-
-const PORT = process.env.PORT || 5000;
+// Penanganan error
+app.use(errorHandler);
 
 app.listen(PORT, () => {
-    console.log("-----------------------------------");
-    console.log("MAHESA MULTICO CMS BACKEND");
-    console.log("-----------------------------------");
-    console.log(`Server running on http://localhost:${PORT}`);
-    console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
-    console.log("-----------------------------------");
+    console.log(`Mahesa Multico API berjalan di port ${PORT}`);
 });
